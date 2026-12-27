@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>金碧正街 · 山地器物奇遇</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23a93226'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23f3dfb2' font-family='serif'%3E金%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/three/three.module.js",
+        "three/addons/": "/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D 街道画布 -->
+  <div id="scene-root" class="scene-root"></div>
+  <!-- NPC 悬浮姓名牌（由 3D 坐标投影更新） -->
+  <div id="npc-labels" class="npc-labels" aria-hidden="true"></div>
+  <!-- 对话演出：上下电影黑边 -->
+  <div class="cine-bar cine-top" aria-hidden="true"></div>
+  <div class="cine-bar cine-bottom" aria-hidden="true"></div>
+
+  <!-- 顶部 HUD -->
+  <header class="hud-top">
+    <div class="hud-brand">
+      <span class="seal" aria-hidden="true">金</span>
+      <div>
+        <h1>金碧正街 · 山地器物奇遇</h1>
+        <p class="sub">重庆山城旧街 · 星夜灯火漫游</p>
+      </div>
+    </div>
+    <div class="hud-actions">
+      <button id="btn-clues" class="hud-btn" type="button">线索簿 <span id="clue-count" class="badge">0</span></button>
+      <button id="btn-craft" class="hud-btn primary locked" type="button" disabled>器物选择权 · 未解锁</button>
+      <button id="btn-guide" class="hud-btn" type="button">街道导览</button>
+    </div>
+  </header>
+
+  <!-- 主线任务追踪 -->
+  <aside class="quest-panel" aria-label="主线任务">
+    <div class="quest-title">主线 · 寻器</div>
+    <p id="quest-text" class="quest-text">沿金碧正街前行，与街口的老陈对弈一局。</p>
+    <div class="quest-progress" id="quest-progress">
+      <span data-step="chess" class="q-step active">象棋</span>
+      <span data-step="sheep" class="q-step">消消</span>
+      <span data-step="story" class="q-step">听书</span>
+      <span data-step="craft" class="q-step">择器</span>
+    </div>
+  </aside>
+
+  <!-- 操作提示 -->
+  <div class="controls-hint" aria-label="移动操作">
+    <span><b>W A S D</b> / 方向键 行走</span>
+    <span><b>鼠标拖拽</b> 环视 / 抬头望天</span>
+    <span><b>滚轮</b> 远近</span>
+    <span><b>空格</b> 弹跳（皮球）</span>
+    <span><b>R</b> 前滚翻</span>
+    <span><b>Shift</b> 疾行</span>
+    <span><b>M</b> 音效开关</span>
+    <span><b>V</b> 观景视角（三维自由漫游）</span>
+    <span><b>E</b> 与人物对话（画师处可玩你画我猜）</span>
+  </div>
+
+  <!-- 靠近 NPC 时的交互提示 -->
+  <div id="interact-prompt" class="interact-prompt hidden" role="button" tabindex="0">
+    <span class="key">E</span>
+    <span id="interact-label">对话</span>
+  </div>
+
+  <!-- 导览面板（便于快速到达某位人物，不替代自由行走） -->
+  <div id="guide-panel" class="guide-panel hidden">
+    <div class="guide-head">街道导览 <button id="btn-guide-close" type="button" aria-label="关闭">×</button></div>
+    <button class="guide-item" data-npc="chess" type="button">街口 · 老陈（象棋）</button>
+    <button class="guide-item" data-npc="sheep" type="button">中街 · 阿禾（羊了个羊）</button>
+    <button class="guide-item" data-npc="story" type="button">下街 · 柳先生（说书）</button>
+    <button class="guide-item" data-npc="artist" type="button">街尾 · 画师（热梗你画我猜）</button>
+  </div>
+
+  <!-- 线索簿 -->
+  <div id="clue-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="线索簿">
+    <div class="modal-card clue-card">
+      <div class="modal-head">
+        <h2>线索簿</h2>
+        <button class="modal-close" data-close="clue-modal" type="button" aria-label="关闭">×</button>
+      </div>
+      <div id="clue-list" class="clue-list"></div>
+    </div>
+  </div>
+
+  <!-- 对话窗口 -->
+  <div id="dialog-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="人物对话">
+    <div class="modal-card dialog-card">
+      <div class="dialog-portrait" id="dialog-portrait" aria-hidden="true"></div>
+      <div class="dialog-body">
+        <div class="dialog-speaker" id="dialog-speaker"></div>
+        <p class="dialog-text" id="dialog-text"></p>
+        <div class="dialog-options" id="dialog-options"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 小游戏窗口（象棋 / 羊了个羊 / 画师摊位热梗你画我猜） -->
+  <div id="game-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="小游戏">
+    <div class="modal-card minigame-card">
+      <div class="modal-head">
+        <h2 id="minigame-title">小游戏</h2>
+        <button class="modal-close" data-close="game-modal" type="button" aria-label="关闭">×</button>
+      </div>
+      <div id="minigame-body" class="minigame-body"></div>
+      <div id="minigame-foot" class="minigame-foot"></div>
+    </div>
+  </div>
+
+  <!-- 器物选择权窗口：嵌入现有 3D 子系统（择器 → 敷彩 → 导出 STL） -->
+  <div id="craft-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="器物定制">
+    <div class="modal-card craft-card">
+      <div class="modal-head">
+        <div>
+          <h2>器物选择权 · 择器敷彩</h2>
+          <p class="small muted">选定川渝熊猫手环或荆楚神龙项链，分部位敷彩后一键导出 STL 用于 3D 打印</p>
+        </div>
+        <button class="modal-close" data-close="craft-modal" type="button" aria-label="关闭">×</button>
+      </div>
+      <iframe id="craft-frame" class="craft-frame" title="3D 器物定制子系统" src="about:blank"></iframe>
+    </div>
+  </div>
+
+  <!-- 顶部提示气泡 -->
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <!-- TODO: 接力扩展点 - 后续对接主文化体验项目 / 游戏主流程通关解锁与 region 透传 -->
+  <!-- TODO: 接力扩展点 - 后续接入隐私同意开关与剧情事件埋点统计分析 -->
+  <!-- 已接入：画师对话后开「热梗你画我猜」摊位（/game/draw-guess/，iframe + postMessage 联动） -->
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

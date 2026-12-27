@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>热梗你画我猜 · 小摊子游乐区</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<style>
+  :root {
+    --cream: #fff7ea;
+    --paper: #fffdf8;
+    --ink: #2a2118;
+    --muted: #8a7a68;
+    --line: #f0e2cb;
+    --coral: #ff6b4a;
+    --coral-dark: #e55131;
+    --mint: #23c4a3;
+    --mint-dark: #159a7e;
+    --sun: #ffc845;
+    --lav: #9b7bff;
+    --shadow: 0 12px 30px rgba(92, 58, 20, .10);
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; min-height: 100%; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 10% 10%, #ffe3c2 0, transparent 32%),
+      radial-gradient(circle at 90% 0%, #d8f7ed 0, transparent 30%),
+      radial-gradient(circle at 80% 95%, #ffe0d6 0, transparent 32%),
+      var(--cream);
+    min-height: 100vh;
+  }
+  body.embed { padding: 6px; }
+  button, input { font-family: inherit; }
+  button { cursor: pointer; border: none; }
+  button:disabled { cursor: not-allowed; opacity: .5; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 18px 40px; }
+  .topbar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    background: var(--paper); border: 2px solid var(--line); border-radius: 22px;
+    padding: 12px 16px; box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 19px; letter-spacing: -.3px; }
+  .brand .logo {
+    width: 40px; height: 40px; display: grid; place-items: center; font-size: 22px;
+    background: var(--sun); border-radius: 14px; transform: rotate(-6deg);
+    box-shadow: 0 4px 0 #e2a623;
+  }
+  .brand small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .5px; }
+  .top-spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+    border-radius: 999px; background: #fff2df; border: 1.5px solid var(--line);
+    font-size: 13px; font-weight: 800; white-space: nowrap;
+  }
+  .pill.code { background: #fff; border-color: var(--coral); color: var(--coral-dark); font-size: 15px; letter-spacing: 1.5px; }
+  .pill.timer { background: var(--ink); color: #fff; border-color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; min-width: 84px; justify-content: center; }
+  .pill.timer.urgent { background: #e33b2e; animation: pulse .8s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 16px; border-radius: 14px; font-weight: 900; font-size: 14px;
+    background: #fff; border: 2px solid var(--line); color: var(--ink);
+    transition: transform .12s, box-shadow .12s;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn.primary { background: var(--coral); color: #fff; border-color: var(--coral-dark); box-shadow: 0 4px 0 var(--coral-dark); }
+  .btn.mint { background: var(--mint); color: #fff; border-color: var(--mint-dark); box-shadow: 0 4px 0 var(--mint-dark); }
+  .btn.dark { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.sm { padding: 7px 11px; font-size: 12px; border-radius: 11px; }
+  .btn.ghost { background: transparent; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, .85fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--paper); border: 2px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px;
+  }
+  .card h2 { margin: 0 0 12px; font-size: 18px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .hidden { display: none !important; }
+
+  /* Lobby */
+  .hero {
+    background: linear-gradient(135deg, #fff0d6, #ffe3d8 60%, #dcf8ef);
+    border: 2px dashed #f3b98b; border-radius: var(--radius); padding: 22px;
+    text-align: center; position: relative; overflow: hidden;
+  }
+  .hero .sticker {
+    position: absolute; font-size: 34px; opacity: .75;
+  }
+  .hero .s1 { top: 10px; left: 18px; transform: rotate(-18deg); }
+  .hero .s2 { top: 16px; right: 20px; transform: rotate(14deg); }
+  .hero .s3 { bottom: 12px; left: 36px; transform: rotate(8deg); }
+  .hero h1 { margin: 4px 0 8px; font-size: clamp(24px, 4vw, 34px); font-weight: 900; }
+  .hero p { margin: 0 0 14px; color: #7a5a3c; font-size: 14px; }
+  .big-code {
+    font-size: 40px; font-weight: 900; letter-spacing: 8px; color: var(--coral-dark);
+    background: #fff; display: inline-block; padding: 8px 22px; border-radius: 18px;
+    border: 3px solid var(--coral); box-shadow: 0 6px 0 #ffd1c2; margin: 6px 0 14px;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .join-box { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  input[type=text] {
+    padding: 10px 14px; border-radius: 13px; border: 2px solid var(--line);
+    background: #fff; font-size: 14px; font-weight: 700; color: var(--ink); outline: none;
+  }
+  input[type=text]:focus { border-color: var(--coral); }
+  .code-input { width: 116px; text-transform: uppercase; letter-spacing: 2px; text-align: center; }
+
+  /* Players */
+  .player-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .player {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    border-radius: 15px; background: #fff8ed; border: 2px solid var(--line);
+    position: relative;
+  }
+  .player.me { border-color: var(--mint); background: #eefcf7; }
+  .player.drawer { border-color: var(--coral); background: #fff0ea; }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+    font-size: 20px; background: var(--sun); flex: none;
+  }
+  .player .pname { font-weight: 900; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player .prole { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .player div:nth-child(2) { min-width: 0; }
+  .player .pscore { margin-left: auto; font-weight: 900; color: var(--coral-dark); font-size: 15px; white-space: nowrap; }
+  .slot-empty { opacity: .45; border-style: dashed; }
+
+  /* Word pick */
+  .word-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 14px; }
+  .word-card {
+    background: #fff; border: 2.5px solid var(--line); border-radius: 18px; padding: 18px 14px;
+    text-align: center; font-weight: 900; font-size: 22px; transition: all .15s;
+    box-shadow: 0 4px 0 #f3e4cd;
+  }
+  .word-card:hover:not(:disabled) { border-color: var(--coral); transform: translateY(-3px) rotate(-1deg); }
+  .word-card .tag { display: block; font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 6px; letter-spacing: 1px; }
+  .word-card .pick-hint { display: block; font-size: 12px; color: var(--coral); margin-top: 8px; font-weight: 800; }
+
+  /* Word hint */
+  .hint-bar {
+    margin: 0 0 12px; padding: 10px 14px; background: #fff4d8;
+    border: 1.5px solid #f3d88e; border-radius: 14px; font-size: 14px;
+    font-weight: 800; color: #7a5410; display: flex; align-items: center;
+    gap: 8px; flex-wrap: wrap;
+  }
+  .hint-bar .hint-chip {
+    background: #fff; border-radius: 999px; padding: 3px 10px;
+    font-size: 12px; color: #9c6812; font-weight: 800;
+  }
+
+  /* Canvas */
+  .canvas-shell {
+    position: relative; background: #fff; border: 2.5px solid var(--line);
+    border-radius: 18px; overflow: hidden; box-shadow: inset 0 0 0 1px #fff;
+  }
+  #board { display: block; width: 100%; aspect-ratio: 16 / 10; touch-action: none; cursor: crosshair; }
+  #board.readonly { cursor: default; }
+  .canvas-badge {
+    position: absolute; top: 10px; left: 12px; padding: 5px 10px;
+    background: rgba(42, 33, 24, .78); color: #fff; border-radius: 999px;
+    font-size: 12px; font-weight: 800; pointer-events: none;
+  }
+  .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+  .swatch { width: 28px; height: 28px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 0 0 1.5px #dccbb4; }
+  .swatch.active { box-shadow: 0 0 0 3px var(--ink); transform: scale(1.12); }
+  .sizes { display: flex; gap: 6px; }
+  .size-btn {
+    width: 34px; height: 34px; border-radius: 10px; background: #fff; border: 2px solid var(--line);
+    display: grid; place-items: center;
+  }
+  .size-btn.active { border-color: var(--coral); background: #fff1ec; }
+  .size-btn i { display: block; background: var(--ink); border-radius: 50%; }
+  .tool-sep { width: 1px; height: 24px; background: var(--line); margin: 0 2px; }
+
+  /* Feed & guesses */
+  .feed { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; padding-right: 2px; }
+  .guess-item {
+    padding: 9px 11px; border-radius: 13px; background: #fff8ed; border: 1.5px solid var(--line);
+    font-size: 13px;
+  }
+  .guess-item .who { font-weight: 900; color: var(--mint-dark); margin-right: 6px; }
+  .guess-item .txt { font-weight: 800; font-size: 15px; }
+  .guess-item .badge { float: right; font-weight: 900; font-size: 12px; }
+  .guess-item.correct { background: #e9fbf3; border-color: var(--mint); }
+  .guess-item.wrong { background: #fff0ee; border-color: #ffc4b8; }
+  .judge-row { display: flex; gap: 6px; margin-top: 8px; }
+  .guess-form { display: flex; gap: 8px; margin-top: 12px; }
+  .guess-form input { flex: 1; min-width: 0; }
+  .empty { text-align: center; color: var(--muted); font-size: 13px; padding: 18px 8px; }
+
+  /* Result */
+  .answer-reveal {
+    text-align: center; padding: 20px; border-radius: 18px; margin-bottom: 14px;
+    background: linear-gradient(135deg, #fff0d2, #ffe1d5);
+    border: 2px dashed var(--coral);
+  }
+  .answer-reveal .label { font-size: 12px; font-weight: 900; color: var(--muted); letter-spacing: 2px; }
+  .answer-reveal .word { font-size: 34px; font-weight: 900; color: var(--coral-dark); margin: 6px 0; }
+
+  /* Modal */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(42, 33, 24, .55);
+    display: grid; place-items: center; padding: 16px; z-index: 99;
+  }
+  .modal {
+    background: var(--paper); border: 2px solid var(--line); border-radius: 22px;
+    max-width: 680px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 22px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.25);
+  }
+  .modal h2 { margin: 0 0 6px; }
+  .code-block {
+    background: #2a2118; color: #ffe9c9; padding: 12px 14px; border-radius: 12px;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px;
+    line-height: 1.6; white-space: pre-wrap; word-break: break-all; margin: 8px 0;
+  }
+  .step { margin-bottom: 16px; }
+  .step h3 { margin: 0 0 6px; font-size: 14px; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #fff; padding: 11px 18px; border-radius: 14px;
+    font-size: 14px; font-weight: 800; z-index: 200; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    max-width: 90vw; text-align: center;
+  }
+  .toast.err { background: #d8332a; }
+  .banner {
+    background: #fff0ee; border: 2px solid #ffb4a7; color: #9c2d1f;
+    border-radius: 14px; padding: 12px 14px; font-weight: 800; font-size: 13px; margin-bottom: 12px;
+  }
+  .tip-strip {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;
+    font-size: 12px; color: var(--muted); font-weight: 700;
+  }
+  .tip-strip span { background: #fff5e6; border: 1px solid var(--line); padding: 5px 9px; border-radius: 999px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🎨</div>
+      <div>热梗你画我猜<small>小摊子游乐区 · 2–4 人联机</small></div>
+    </div>
+    <div class="top-spacer"></div>
+    <div class="pill code hidden" id="roomPill">房间 <b id="roomCodeTop">------</b></div>
+    <div class="pill hidden" id="countPill">👥 <span id="playerCount">0</span>/4</div>
+    <div class="pill timer hidden" id="timerPill">⏱ 03:00</div>
+    <button class="btn sm" id="btnCopyLink">🔗 邀请队友</button>
+    <button class="btn sm" id="btnIntegrate">🧩 接入小摊子</button>
+    <button class="btn sm ghost hidden" id="btnLeave">退出房间</button>
+  </header>
+
+  <div id="bootError" class="banner hidden"></div>
+
+  <div class="layout">
+    <main class="card" id="mainCard">
+      <!-- LOBBY -->
+      <section id="viewLobby">
+        <div class="hero">
+          <span class="sticker s1">🤣</span><span class="sticker s2">🖍️</span><span class="sticker s3">✨</span>
+          <h1>一个小摊子，画出让全场破防的热梗</h1>
+          <p>房主开局 → 画手从 4 个热梗里挑 1 个 → 3 分钟内画出来 → 其他人猜 → 画手判定「对 / 错」</p>
+          <div id="lobbyCodeWrap" class="hidden">
+            <div class="muted">房间号（发给队友，或直接用邀请链接）</div>
+            <div class="big-code" id="lobbyCode">------</div>
+            <div class="row" style="justify-content:center">
+              <button class="btn sm" id="btnCopyCode">📋 复制房间号</button>
+              <button class="btn sm" id="btnCopyLink2">🔗 复制邀请链接</button>
+            </div>
+          </div>
+          <div id="lobbyJoinWrap" class="join-box">
+            <input type="text" id="nameInput" placeholder="你的昵称" maxlength="16" style="width:150px" />
+            <input type="text" class="code-input" id="codeInput" placeholder="房间号（可自填自建）" maxlength="8" autocomplete="off" />
+            <button class="btn primary" id="btnJoin">加入房间</button>
+            <button class="btn mint" id="btnCreate">✨ 创建房间</button>
+          </div>
+          <div class="tip-strip" style="justify-content:center">
+            <span>🕒 每局 3 分钟</span><span>🔥 内置热梗词库</span><span>👀 轮流当画手</span>
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:10px;text-align:center">
+            房间号填 4–8 位字母/数字：填上再点「创建房间」即自建该房间号，留空则随机生成；加入时填队友的房间号
+          </div>
+        </div>
+        <div style="margin-top:16px">
+          <h2 style="margin:0 0 10px">摊位玩家 <span class="muted" id="lobbyPlayerHint">（2–4 人即可开局）</span></h2>
+          <div class="player-grid" id="lobbyPlayers"></div>
+        </div>
+        <div class="row" style="margin-top:16px;justify-content:flex-end">
+          <button class="btn primary hidden" id="btnStart">🚀 开始游戏</button>
+        </div>
+      </section>
+
+      <!-- PICK WORD -->
+      <section id="viewPick" class="hidden">
+        <h2 id="pickTitle">🔥 挑一个热梗来画</h2>
+        <p class="muted" id="pickDesc">从下面 4 个词里选一个，只有你能看到；选好后 3 分钟倒计时开始。</p>
+        <div class="word-grid" id="wordGrid"></div>
+        <div id="pickWaiting" class="empty hidden">🎨 画手正在挑选热梗，稍等一下…</div>
+      </section>
+
+      <!-- DRAW / GUESS -->
+      <section id="viewPlay" class="hidden">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <div>
+            <h2 style="margin:0" id="playHeading">🖍️ 画吧！</h2>
+            <div class="muted" id="playSub"></div>
+          </div>
+          <button class="btn sm hidden" id="btnEndRound">⏹ 结束本局</button>
+        </div>
+        <div class="hint-bar hidden" id="hintBar"></div>
+        <div id="toolbar" class="toolbar hidden">
+          <div class="swatches" id="swatches"></div>
+          <div class="tool-sep"></div>
+          <div class="sizes" id="sizes"></div>
+          <div class="tool-sep"></div>
+          <button class="btn sm" id="btnEraser">🧽 橡皮</button>
+          <button class="btn sm" id="btnUndo">↩️ 撤销</button>
+          <button class="btn sm" id="btnClear">🗑️ 清空</button>
+        </div>
+        <div class="canvas-shell">
+          <canvas id="board"></canvas>
+          <div class="canvas-badge" id="canvasBadge">🎨 画手创作中</div>
+        </div>
+        <div class="guess-form hidden" id="guessFormWrap">
+          <input type="text" id="guessInput" placeholder="猜猜画的是什么热梗…" maxlength="60" />
+          <button class="btn primary" id="btnGuess">发送猜测</button>
+        </div>
+        <div class="tip-strip" id="playTips"></div>
+      </section>
+
+      <!-- ROUND END -->
+      <section id="viewEnd" class="hidden">
+        <div class="answer-reveal">
+          <div class="label">本局热梗答案</div>
+          <div class="word" id="endWord">------</div>
+          <div class="muted" id="endReason"></div>
+        </div>
+        <h2>🏆 当前积分榜</h2>
+        <div class="player-grid" id="endPlayers" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:16px;justify-content:flex-end">
+          <button class="btn primary hidden" id="btnNextRound">➡️ 下一局（换画手）</button>
+          <span class="muted hidden" id="endWait">等待房主开启下一局…</span>
+        </div>
+      </section>
+    </main>
+
+    <aside class="card">
+      <h2>👥 房间成员</h2>
+      <div class="player-grid" id="sidePlayers" style="margin-bottom:18px"></div>
+      <h2 id="sideTitle">💬 猜测与判定</h2>
+      <div class="feed" id="feed"><div class="empty">还没有人发言，先画起来吧～</div></div>
+    </aside>
+  </div>
+</div>
+
+<!-- Integration modal -->
+<div class="modal-mask hidden" id="integrateModal">
+  <div class="modal">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <h2>🧩 接入队友的「小摊子」</h2>
+      <button class="btn sm" id="btnCloseModal">✕ 关闭</button>
+    </div>
+    <p class="muted">把下面任意一段贴进小摊子对应摊位即可。游戏支持 <b>URL 参数</b>、<b>iframe 内嵌</b> 和 <b>postMessage 联动</b>，玩家无需注册，点开就能进房间。</p>
+    <div class="step">
+      <h3>方式一 · 摊位按钮 / 链接跳转（最简单）</h3>
+      <div class="code-block" id="snippetLink"></div>
+      <button class="btn sm" data-copy="snippetLink">📋 复制</button>
+    </div>
+    <div class="step">
+      <h3>方式二 · 在小摊子里直接内嵌游戏（iframe）</h3>
+      <div class="code-block" id="snippetIframe"></div>
+      <button class="btn sm" data-copy="snippetIframe">📋 复制</button>
+    </div>
+    <div class="step">
+      <h3>方式三 · 与小摊子双向通信（postMessage）</h3>
+      <div class="code-block" id="snippetPost"></div>
+      <button class="btn sm" data-copy="snippetPost">📋 复制</button>
+    </div>
+    <div class="step" style="margin-bottom:0">
+      <h3>当前游戏地址</h3>
+      <div class="code-block" id="currentUrl"></div>
+      <button class="btn sm primary" id="btnCopyModalUrl">📋 复制游戏链接</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ===== 云服务 publicConfig（来自当前应用环境，前端公开配置） =====
+  const publicConfig = {
+    endpoint: "https://meme-draw-guess.app.workbuddy.host",
+    oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
+    publishableKey: "wbpk_KGRVAE27EJyM9WWOS5rSGW_JfeLvVrMcS718IKsQVRRn7wQ0FB6S2B1"
+  };
+
+  const ROUND_SECONDS = 180;
+  const MAX_PLAYERS = 4;
+  const AVATARS = ['🐱','🦊','🐸','🐼','🐧','🦄','🐻','🐯'];
+
+  // ===== 热梗词库（内置，按标签分组） =====
+  const WORDS = [
+    ['哈基米','喵星梗'],['尊嘟假嘟','谐音梗'],['显眼包','人设梗'],['电子榨菜','干饭梗'],
+    ['脆皮大学生','体质梗'],['班味','打工梗'],['松弛感','状态梗'],['多巴胺穿搭','穿搭梗'],
+    ['水灵灵地','语法梗'],['City不City','中英梗'],['偷感很重','人设梗'],['包甜的','口癖梗'],
+    ['我勒个豆','感叹梗'],['泰裤辣','口癖梗'],['恐龙扛狼','洗脑梗'],['科目三','舞蹈梗'],
+    ['挖呀挖呀挖','洗脑梗'],['爷青回','怀旧梗'],['破防了','情绪梗'],['emo了','情绪梗'],
+    ['躺平','态度梗'],['内卷','职场梗'],['社恐','人设梗'],['社牛','人设梗'],
+    ['搭子','社交梗'],['电子木鱼','赛博梗'],['赛博朋克','风格梗'],['反向旅游','旅行梗'],
+    ['特种兵旅游','旅行梗'],['氛围感','审美梗'],['大冤种','人设梗'],['小丑竟是我自己','自嘲梗'],
+    ['退退退','玄学梗'],['打工人','职场梗'],['干饭人','干饭梗'],['绝绝子','夸夸梗'],
+    ['yyds','缩写梗'],['栓Q','谐音梗'],['老六','游戏梗'],['摆烂','态度梗'],
+    ['拿捏','动作梗'],['上头','情绪梗'],['下头','情绪梗'],['整活','创作梗'],
+    ['发疯文学','文体梗'],['废话文学','文体梗'],['孔乙己的长衫','社会梗'],['i人e人','人格梗'],
+    ['电子布洛芬','赛博梗'],['云养猫','云生活'],['猫meme','萌宠梗'],['拉布布','潮玩梗'],
+    ['谷子','二次元'],['痛包','二次元'],['吧唧','二次元'],['拼豆','手工梗'],
+    ['电子闺蜜','赛博梗'],['淡淡的疯感','状态梗'],['钝感力','状态梗'],['早八人','校园梗'],
+    ['低头族','生活梗'],['低头不见抬头见','俗语梗'],['已读乱回','聊天梗'],['不是哥们','口癖梗'],
+    ['家人们谁懂啊','口播梗'],['绷不住了','情绪梗'],['CPU烧了','吐槽梗'],['直接封神','夸夸梗'],
+    ['硬控十秒','游戏梗'],['一整个大动作','口播梗'],['我直接滑跪','动作梗'],['地狱笑话','梗文化'],
+    ['鸡你太美','洗脑梗'],['唱跳rap篮球','洗脑梗'],['你干嘛哎哟','洗脑梗'],['瑞思拜','音译梗'],
+    ['裸辞','职场梗'],['平替','消费梗'],['反向消费','消费梗'],['上班如上坟','职场梗'],
+    ['工位采矿','职场梗'],['离职博主','职场梗'],['低精力人群','状态梗'],['Citywalk','旅行梗'],
+    ['显化','玄学梗'],['曼德拉效应','脑洞梗'],['电子功德','赛博梗'],['人机感','吐槽梗']
+  ];
+
+  // ===== 基础工具 =====
+  const $ = id => document.getElementById(id);
+  const qs = new URLSearchParams(location.search);
+  const isEmbed = qs.get('embed') === '1' || window.self !== window.top;
+  if (isEmbed) document.body.classList.add('embed');
+
+  function randId() {
+    if (crypto && crypto.randomUUID) return crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+    return 'p' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  }
+  function genCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = ''; for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function toast(msg, err = false) {
+    const el = $('toast'); el.textContent = msg; el.className = 'toast' + (err ? ' err' : '');
+    clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add('hidden'), 3200);
+  }
+  // 线上分享地址兜底：本地预览（127.0.0.1 / localhost）下生成的邀请链接自动指向线上版本
+  const ONLINE_BASE = 'https://meme-draw-guess.app.workbuddy.host/';
+  const ONLINE_SHARE_CODE = '6JZSKIXBPC';
+  const IS_LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname);
+  function makeUrl(originPath, extra = {}) {
+    const u = new URL(originPath);
+    const code = qs.get('sharecode') || ONLINE_SHARE_CODE;
+    if (code) u.searchParams.set('sharecode', code);
+    Object.entries(extra).forEach(([k, v]) => { if (v) u.searchParams.set(k, v); });
+    return u.toString();
+  }
+  function pageUrl(extra = {}) { return makeUrl(IS_LOCAL ? ONLINE_BASE : (location.origin + location.pathname), extra); }
+  function localUrl(extra = {}) { return makeUrl(location.origin + location.pathname, extra); }
+  function baseUrl() { return pageUrl(); }
+  function roomUrl(code) { return pageUrl({ room: code || state.roomCode || '' }); }
+  function copyText(text, okMsg) {
+    const done = () => toast(okMsg || '已复制');
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    } else fallbackCopy(text, done);
+  }
+  function fallbackCopy(text, done) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败，请手动复制', true); }
+    ta.remove();
+  }
+  function postToParent(type, payload = {}) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(Object.assign({ source: 'meme-draw-guess', type }, payload), '*');
+    }
+  }
+
+  // ===== 客户端状态 =====
+  // 昵称与身份用 localStorage 持久化，避免刷新、重开或微信内置浏览器跳页后身份/昵称变化
+  const state = {
+    cloud: null,
+    playerId: localStorage.getItem('dg_player_id') || sessionStorage.getItem('dg_player_id') || randId(),
+    playerName: localStorage.getItem('dg_player_name') || sessionStorage.getItem('dg_player_name') || '',
+    roomCode: (qs.get('room') || '').toUpperCase().trim(),
+    room: null,
+    players: [],
+    strokes: [],
+    guesses: [],
+    lastStrokeId: 0,
+    lastStateKey: '',
+    timerEndedHandled: false,
+    drawing: false,
+    currentStroke: null,
+    tool: 'pen',
+    color: '#2a2118',
+    size: 5,
+    usedWords: new Set(JSON.parse(localStorage.getItem('dg_used_words') || '[]')),
+    pollBusy: false,
+    joined: false,
+    codeInputTouched: false
+  };
+  function saveName(name) {
+    state.playerName = name || '';
+    try {
+      localStorage.setItem('dg_player_name', state.playerName);
+      sessionStorage.setItem('dg_player_name', state.playerName);
+    } catch (e) {}
+  }
+  localStorage.setItem('dg_player_id', state.playerId);
+  sessionStorage.setItem('dg_player_id', state.playerId);
+  if (state.playerName) saveName(state.playerName);
+
+  const ERR_MSG = {
+    room_not_found: '房间不存在，请检查房间号',
+    room_full: '房间已满（最多 4 人）',
+    room_started: '这局游戏已经开始，暂时无法加入',
+    not_host: '只有房主可以执行这个操作',
+    not_drawer: '只有当前画手可以操作',
+    player_count_invalid: '需要 2–4 位玩家才能开局',
+    not_enough_words: '词库不足，请刷新重试',
+    invalid_guess: '猜测内容不能为空且不超过 60 字',
+    drawer_cannot_guess: '画手不能猜自己画的词哦',
+    already_judged: '这条猜测已判定过了',
+    bad_status: '当前房间状态不允许该操作'
+  };
+  function errText(err) {
+    const raw = (err && (err.message || String(err))) || '未知错误';
+    for (const k in ERR_MSG) if (raw.includes(k)) return ERR_MSG[k];
+    if (String(err && err.code) === '23505') return '房间号已存在，请重试';
+    return '操作失败：' + raw;
+  }
+
+  // ===== 云服务初始化 =====
+  function initCloud() {
+    if (!window.WorkBuddyCloud || !WorkBuddyCloud.createWorkBuddyCloud) {
+      showBootError('云服务组件加载失败，请检查网络后刷新页面。');
+      return false;
+    }
+    try {
+      state.cloud = WorkBuddyCloud.createWorkBuddyCloud({
+        endpoint: publicConfig.endpoint,
+        oauthRelayBaseUrl: publicConfig.oauthRelayBaseUrl,
+        publishableKey: publicConfig.publishableKey
+      });
+      return true;
+    } catch (e) { showBootError('初始化失败：' + e.message); return false; }
+  }
+  function showBootError(msg) { $('bootError').textContent = msg; $('bootError').classList.remove('hidden'); }
+
+  async function rpc(fn, params) {
+    const { data, error } = await state.cloud.database.rpc(fn, params || {});
+    if (error) throw error;
+    return data;
+  }
+  async function select(table, code, roundNo) {
+    let q = state.cloud.database.from(table).select('*').eq('room_code', code);
+    if (roundNo != null) q = q.eq('round_no', roundNo);
+    const { data, error } = await q;
+    if (error) throw error;
+    return data || [];
+  }
+  async function getRoom(code) {
+    const { data, error } = await state.cloud.database.from('dg_rooms').select('*').eq('code', code).maybeSingle();
+    if (error) throw error;
+    return data;
+  }
+
+  // ===== 词库抽词 =====
+  function pickChoices() {
+    const pool = WORDS.filter(w => !state.usedWords.has(w[0]));
+    const source = pool.length >= 4 ? pool : WORDS;
+    const picked = [];
+    const used = new Set();
+    let guard = 0;
+    while (picked.length < 4 && guard++ < 500) {
+      const item = source[Math.floor(Math.random() * source.length)];
+      if (used.has(item[0])) continue;
+      used.add(item[0]); picked.push(item);
+      state.usedWords.add(item[0]);
+    }
+    if (state.usedWords.size > WORDS.length - 12) state.usedWords.clear();
+    localStorage.setItem('dg_used_words', JSON.stringify([...state.usedWords]));
+    return picked.map(x => ({ word: x[0], tag: x[1] }));
+  }
+  const WORD_TAGS = Object.fromEntries(WORDS.map(w => [w[0], w[1]]));
+
+  // ===== 房间操作 =====
+  async function createRoom() {
+    const name = ($('nameInput').value || '').trim() || state.playerName || '摊主' + Math.floor(Math.random() * 90 + 10);
+    saveName(name);
+    const custom = ($('codeInput').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (custom && custom.length < 4) { toast('自定义房间号需要 4–8 位字母或数字', true); return; }
+    const attempts = custom ? [custom] : Array.from({ length: 6 }, genCode);
+    for (const code of attempts) {
+      try {
+        await rpc('dg_create_room', { p_code: code, p_player_id: state.playerId, p_name: name, p_theme: qs.get('theme') || 'meme' });
+        state.roomCode = code; state.joined = true;
+        history.replaceState(null, '', localUrl({ room: code, embed: isEmbed ? '1' : '' }));
+        toast('房间 ' + code + ' 创建成功，快邀请队友吧！');
+        postToParent('dg:joined', { roomCode: code, playerName: name, role: 'host' });
+        await poll(true);
+        return;
+      } catch (e) {
+        const dup = String(e && e.code) === '23505' || String(e && e.message).toLowerCase().includes('duplicate');
+        if (custom && dup) { toast('房间号 ' + code + ' 已被占用，换一个再试', true); return; }
+        if (!custom && (dup || String(e && e.message).includes('invalid_room_code'))) continue;
+        toast(errText(e), true); return;
+      }
+    }
+    toast('创建房间失败，请重试', true);
+  }
+
+  async function joinRoom(code, name) {
+    code = (code || '').toUpperCase().trim();
+    if (code.length < 4) { toast('请输入正确的房间号', true); return; }
+    if (!name) { toast('请先填个昵称', true); return; }
+    saveName(name);
+    try {
+      await rpc('dg_join_room', { p_code: code, p_player_id: state.playerId, p_name: name });
+      state.roomCode = code; state.joined = true;
+      history.replaceState(null, '', localUrl({ room: code, embed: isEmbed ? '1' : '' }));
+      toast('已加入房间 ' + code);
+      postToParent('dg:joined', { roomCode: code, playerName: name });
+      await poll(true);
+    } catch (e) { toast(errText(e), true); }
+  }
+
+  async function startGame() {
+    try {
+      const choices = pickChoices();
+      await rpc('dg_start_game', { p_code: state.roomCode, p_actor_id: state.playerId, p_choices: choices });
+      toast('开局！请画手挑选热梗');
+      await poll(true);
+    } catch (e) { toast(errText(e), true); }
+  }
+
+  async function pickWord(word) {
+    try {
+      await rpc('dg_pick_word', { p_code: state.roomCode, p_actor_id: state.playerId, p_word: word, p_seconds: ROUND_SECONDS });
+      toast('倒计时 3 分钟开始，快画！');
+      state.timerEndedHandled = false;
+      state.strokes = []; state.lastStrokeId = 0; state.guesses = [];
+      renderCanvas();
+      await poll(true);
+    } catch (e) { toast(errText(e), true); }
+  }
+
+  async function addStroke(stroke) {
+    try {
+      const id = await rpc('dg_add_stroke', {
+        p_code: state.roomCode, p_round_no: state.room.round_no,
+        p_actor_id: state.playerId, p_data: stroke
+      });
+      state.lastStrokeId = Math.max(state.lastStrokeId, Number(id));
+    } catch (e) {
+      state.strokes.pop(); renderCanvas();
+      toast(errText(e), true);
+    }
+  }
+  async function undoStroke() {
+    try {
+      await rpc('dg_undo_stroke', { p_code: state.roomCode, p_round_no: state.room.round_no, p_actor_id: state.playerId });
+      state.strokes.pop(); state.lastStrokeId = 0; renderCanvas();
+    } catch (e) { toast(errText(e), true); }
+  }
+  async function clearStrokes() {
+    try {
+      await rpc('dg_clear_strokes', { p_code: state.roomCode, p_round_no: state.room.round_no, p_actor_id: state.playerId });
+      state.strokes = []; state.lastStrokeId = 0; renderCanvas();
+      toast('画布已清空');
+    } catch (e) { toast(errText(e), true); }
+  }
+  async function sendGuess(text) {
+    try {
+      await rpc('dg_add_guess', {
+        p_code: state.roomCode, p_round_no: state.room.round_no,
+        p_actor_id: state.playerId, p_text: text
+      });
+      $('guessInput').value = '';
+      await poll(true);
+    } catch (e) { toast(errText(e), true); }
+  }
+  async function judgeGuess(id, verdict) {
+    try {
+      await rpc('dg_judge_guess', { p_guess_id: id, p_actor_id: state.playerId, p_verdict: verdict });
+      toast(verdict === 'correct' ? '🎉 判定「对」，本局结束！' : '已判定「不对」，继续猜～');
+      await poll(true);
+    } catch (e) { toast(errText(e), true); }
+  }
+  async function endRound() {
+    try {
+      await rpc('dg_end_round', { p_code: state.roomCode, p_actor_id: state.playerId });
+      await poll(true);
+    } catch (e) { toast(errText(e), true); }
+  }
+  async function nextRound() {
+    try {
+      const choices = pickChoices();
+      await rpc('dg_next_round', { p_code: state.roomCode, p_actor_id: state.playerId, p_choices: choices });
+      state.timerEndedHandled = false; state.strokes = []; state.guesses = []; state.lastStrokeId = 0;
+      renderCanvas();
+      await poll(true);
+    } catch (e) { toast(errText(e), true); }
+  }
+  async function leaveRoom() {
+    if (!state.roomCode) return;
+    try { await rpc('dg_leave_room', { p_code: state.roomCode, p_player_id: state.playerId }); } catch (e) {}
+    state.roomCode = ''; state.room = null; state.joined = false;
+    history.replaceState(null, '', localUrl({ embed: isEmbed ? '1' : '' }));
+    toast('已退出房间');
+    await poll(true);
+  }
+
+  // ===== 轮询同步 =====
+  async function poll(force = false) {
+    if (!state.cloud || state.pollBusy) return;
+    if (!state.roomCode) { render(); return; }
+    state.pollBusy = true;
+    try {
+      const room = await getRoom(state.roomCode);
+      if (!room) {
+        if (state.room) { toast('房间已解散', true); state.room = null; state.roomCode = ''; state.joined = false; render(); }
+        state.pollBusy = false; return;
+      }
+      const players = await select('dg_players', state.roomCode);
+      // 固定成员顺序（入房时间 + id），与下一局画手轮换顺序一致，避免昵称卡片每次轮询跳位
+      players.sort((a, b) => (new Date(a.created_at).getTime() - new Date(b.created_at).getTime()) || String(a.id).localeCompare(String(b.id)));
+      const rNo = room.status === 'lobby' ? 0 : room.round_no;
+      const [strokes, guesses] = room.status === 'lobby'
+        ? [[], []]
+        : await Promise.all([
+            select('dg_strokes', state.roomCode, rNo),
+            select('dg_guesses', state.roomCode, rNo)
+          ]);
+      state.room = room; state.players = players; state.strokes = strokes; state.guesses = guesses;
+      state.joined = players.some(p => p.id === state.playerId);
+      const mePlayer = players.find(p => p.id === state.playerId);
+      if (mePlayer && mePlayer.name && mePlayer.name !== state.playerName) saveName(mePlayer.name);
+      state.lastStrokeId = strokes.reduce((m, s) => Math.max(m, Number(s.id)), 0);
+
+      // 倒计时归零自动结束本局
+      if (room.status === 'draw' && room.round_end && Date.now() >= Number(room.round_end) && !state.timerEndedHandled) {
+        state.timerEndedHandled = true;
+        if (state.joined && (room.host_id === state.playerId || room.drawer_id === state.playerId)) {
+          await rpc('dg_end_round', { p_code: state.roomCode, p_actor_id: state.playerId });
+          const fresh = await getRoom(state.roomCode);
+          if (fresh) state.room = fresh;
+        }
+      }
+      render();
+      broadcastState();
+    } catch (e) {
+      if (force) toast(errText(e), true);
+    } finally { state.pollBusy = false; }
+  }
+  let lastBroadcast = '';
+  function broadcastState() {
+    if (!state.room) return;
+    const r = state.room;
+    const key = [r.status, r.round_no, r.drawer_id, state.players.length].join('|');
+    if (key !== lastBroadcast) {
+      lastBroadcast = key;
+      postToParent('dg:state', { roomCode: r.code, status: r.status, roundNo: r.round_no, players: state.players.map(p => ({ name: p.name, score: p.score })) });
+      if (r.status === 'round_end') {
+        postToParent('dg:round_end', { roomCode: r.code, answer: r.answer, scores: state.players.map(p => ({ name: p.name, score: p.score })) });
+      }
+    }
+  }
+
+  // ===== 渲染 =====
+  function playerCard(p, isMe, isDrawer, isHost, isEnd) {
+    const avatar = AVATARS[Math.abs([...p.id].reduce((a, c) => a + c.charCodeAt(0), 0)) % AVATARS.length];
+    const role = isDrawer ? '🎨 当前画手' : (isHost ? '👑 房主' : '💬 猜词玩家');
+    return `<div class="player ${isMe ? 'me' : ''} ${isDrawer ? 'drawer' : ''}">
+      <div class="avatar">${avatar}</div>
+      <div><div class="pname">${esc(p.name)}${isMe ? ' (我)' : ''}</div><div class="prole">${role}</div></div>
+      <div class="pscore">${isEnd || p.score ? p.score + ' 分' : '0 分'}</div>
+    </div>`;
+  }
+  function emptySlot(i) {
+    return `<div class="player slot-empty"><div class="avatar">＋</div><div><div class="pname">空位 ${i}</div><div class="prole">等待队友加入</div></div></div>`;
+  }
+  function renderPlayers(el, isEnd = false) {
+    const r = state.room;
+    const list = state.players.map(p => playerCard(p, p.id === state.playerId, r && r.drawer_id === p.id, r && r.host_id === p.id, isEnd));
+    while (list.length < MAX_PLAYERS) list.push(emptySlot(list.length + 1));
+    el.innerHTML = list.join('');
+  }
+
+  function render() {
+    const r = state.room;
+    $('roomPill').classList.toggle('hidden', !r);
+    $('countPill').classList.toggle('hidden', !r);
+    $('timerPill').classList.toggle('hidden', !r || r.status !== 'draw');
+    $('btnLeave').classList.toggle('hidden', !state.joined);
+    if (r) {
+      $('roomCodeTop').textContent = r.code;
+      $('playerCount').textContent = state.players.length;
+    }
+    const isMe = p => p.id === state.playerId;
+    const me = state.players.find(isMe);
+    const isHost = !!(r && me && r.host_id === me.id);
+    const isDrawer = !!(r && me && r.drawer_id === me.id);
+
+    // 视图开关
+    const view = !r ? 'lobby' : (r.status === 'lobby' ? 'lobby' : r.status === 'pick' ? 'pick' : r.status === 'draw' ? 'play' : 'end');
+    ['Lobby','Pick','Play','End'].forEach(v => $('view' + v).classList.toggle('hidden', view !== v.toLowerCase()));
+
+    if (view === 'lobby') {
+      $('lobbyCodeWrap').classList.toggle('hidden', !r);
+      $('lobbyJoinWrap').classList.toggle('hidden', !!r && state.joined);
+      if (document.activeElement !== $('nameInput')) $('nameInput').value = state.playerName;
+      if (r) {
+        $('lobbyCode').textContent = r.code;
+      }
+      // 用户一旦动过房间号输入框，后续轮询绝不再覆盖它
+      if (!state.codeInputTouched && document.activeElement !== $('codeInput')) {
+        $('codeInput').value = r && !state.joined ? r.code : (state.roomCode || '');
+      }
+      renderPlayers($('lobbyPlayers'));
+      $('btnStart').classList.toggle('hidden', !(r && isHost && state.players.length >= 2));
+      $('btnStart').textContent = `🚀 开始游戏（${state.players.length}/4 人）`;
+      $('lobbyPlayerHint').textContent = r ? '（满 2 人房主可开局）' : '（创建或加入房间后显示）';
+    }
+
+    if (view === 'pick') {
+      const choices = Array.isArray(r.choices) ? r.choices : [];
+      if (isDrawer) {
+        $('pickTitle').textContent = '🔥 轮到你画了，挑一个热梗！';
+        $('pickDesc').textContent = '选好后立刻开始 3 分钟倒计时，其他玩家看不到这个词。';
+        $('wordGrid').classList.remove('hidden');
+        $('pickWaiting').classList.add('hidden');
+        $('wordGrid').innerHTML = choices.map(c =>
+          `<button class="word-card" data-word="${esc(c.word)}"><span class="tag">${esc(c.tag || WORD_TAGS[c.word] || '热梗')} · ${[...c.word].length} 字</span>${esc(c.word)}<span class="pick-hint">点我选这个词 →</span></button>`
+        ).join('');
+      } else {
+        $('pickTitle').textContent = '🎨 画手正在选词…';
+        $('pickDesc').textContent = '本局画手：' + esc((state.players.find(p => p.id === r.drawer_id) || {}).name || '未知');
+        $('wordGrid').classList.add('hidden');
+        $('pickWaiting').classList.remove('hidden');
+      }
+    }
+
+    if (view === 'play') {
+      $('playHeading').textContent = isDrawer ? '🖍️ 开画！别让 TA 们猜出来' : '👀 盯紧画布，抢先猜出热梗';
+      const drawerName = (state.players.find(p => p.id === r.drawer_id) || {}).name || '画手';
+      $('playSub').textContent = `第 ${r.round_no} 局 · 画手：${drawerName} · 限时 3 分钟`;
+      $('canvasBadge').textContent = isDrawer ? '🎨 你的画布（实时同步给队友）' : `👀 ${drawerName} 的创作中`;
+      $('board').classList.toggle('readonly', !isDrawer);
+      $('toolbar').classList.toggle('hidden', !isDrawer);
+      $('guessFormWrap').classList.toggle('hidden', isDrawer);
+      $('btnEndRound').classList.toggle('hidden', !(isHost || isDrawer));
+      $('playTips').innerHTML = isDrawer
+        ? '<span>💡 画手不能猜词</span><span>✅ 对队友的猜测点「对 / 错」</span><span>⏱ 有人猜对即本局结束</span>'
+        : '<span>💡 猜测发送后由画手判定对/错</span><span>🏆 猜对 +100 分，画手 +50 分</span>';
+      const answer = r.answer || '';
+      const wordLen = [...answer].length;
+      const wordTag = WORD_TAGS[answer] || '热梗';
+      $('hintBar').classList.remove('hidden');
+      $('hintBar').innerHTML = isDrawer
+        ? `🎯 你要画的词：<strong>${esc(answer)}</strong><span class="hint-chip">${wordLen} 个字</span><span class="hint-chip">${esc(wordTag)}</span>`
+        : `💡 提示：答案共 <strong>${wordLen} 个字</strong><span class="hint-chip">${esc(wordTag)}</span>`;
+      renderCanvas();
+      renderFeed(isDrawer);
+    } else if (view === 'end') {
+      $('endWord').textContent = r.answer || '（未出题）';
+      const correct = state.guesses.find(g => g.verdict === 'correct');
+      $('endReason').textContent = correct ? `🎉 ${correct.player_name} 猜中了！${correct.player_id === state.playerId ? '恭喜你 +100 分！' : ''}` : '⏰ 3 分钟到，本局没人猜中～';
+      renderPlayers($('endPlayers'), true);
+      $('btnNextRound').classList.toggle('hidden', !isHost);
+      $('endWait').classList.toggle('hidden', isHost);
+      $('sideTitle').textContent = '💬 本局猜测记录';
+      renderFeed(false, true);
+    } else {
+      $('sideTitle').textContent = '💬 猜测与判定';
+      $('feed').innerHTML = '<div class="empty">开局后这里会显示猜测与画手的「对 / 错」判定</div>';
+    }
+
+    if (view !== 'end') renderPlayers($('sidePlayers'));
+    else renderPlayers($('sidePlayers'), true);
+    updateTimer();
+  }
+
+  function renderFeed(isDrawer, frozen = false) {
+    const feed = $('feed');
+    if (!state.guesses.length) {
+      feed.innerHTML = '<div class="empty">' + (isDrawer ? '还没有人猜测，先画点线索吧～' : '还没有人猜，快发送第一条猜测！') + '</div>';
+      return;
+    }
+    const r = state.room;
+    feed.innerHTML = state.guesses.map(g => {
+      let badge = '<span class="badge" style="color:#b98a3b">⏳ 待判定</span>';
+      let cls = '';
+      if (g.verdict === 'correct') { badge = '<span class="badge" style="color:#159a7e">✅ 猜对</span>'; cls = 'correct'; }
+      else if (g.verdict === 'wrong') { badge = '<span class="badge" style="color:#e55131">❌ 不对</span>'; cls = 'wrong'; }
+      const judgeBtns = (isDrawer && !frozen && !g.verdict)
+        ? `<div class="judge-row"><button class="btn sm mint" data-judge="correct" data-id="${g.id}">✅ 对</button><button class="btn sm" data-judge="wrong" data-id="${g.id}">❌ 错</button></div>`
+        : '';
+      return `<div class="guess-item ${cls}"><span class="who">${esc(g.player_name)}</span><span class="txt">${esc(g.text)}</span>${badge}${judgeBtns}</div>`;
+    }).join('');
+  }
+
+  function updateTimer() {
+    const r = state.room;
+    if (!r || r.status !== 'draw' || !r.round_end) return;
+    const left = Math.max(0, Math.ceil((Number(r.round_end) - Date.now()) / 1000));
+    const mm = String(Math.floor(left / 60)).padStart(2, '0');
+    const ss = String(left % 60).padStart(2, '0');
+    const pill = $('timerPill');
+    pill.textContent = '⏱ ' + mm + ':' + ss;
+    pill.classList.toggle('urgent', left <= 20);
+  }
+
+  // ===== 画布 =====
+  const canvas = $('board');
+  const ctx = canvas.getContext('2d');
+  const COLORS = ['#2a2118','#ff6b4a','#ffb020','#23c4a3','#4a8cff','#9b7bff','#ff5fa2','#8bc34a','#ffffff'];
+  const SIZES = [3, 6, 12, 22];
+
+  function setupToolbar() {
+    $('swatches').innerHTML = COLORS.map(c => `<button class="swatch ${c === state.color ? 'active' : ''}" data-color="${c}" style="background:${c}" title="${c === '#ffffff' ? '白色' : c}"></button>`).join('');
+    $('sizes').innerHTML = SIZES.map(s => `<button class="size-btn ${s === state.size ? 'active' : ''}" data-size="${s}"><i style="width:${Math.max(4, s)}px;height:${Math.max(4, s)}px"></i></button>`).join('');
+  }
+  function ensureCanvasSize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return false;
+    const wantW = Math.round(w * dpr), wantH = Math.round(h * dpr);
+    if (canvas.width !== wantW || canvas.height !== wantH) {
+      canvas.width = wantW; canvas.height = wantH;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    return true;
+  }
+  function resizeCanvas() {
+    if (ensureCanvasSize()) renderCanvas();
+  }
+  function drawStroke(row) {
+    const stroke = row && row.data ? row.data : row;
+    const pts = (stroke && stroke.points) || [];
+    if (!pts.length) return;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = Number(stroke.width || 5);
+    ctx.strokeStyle = stroke.tool === 'eraser' ? '#ffffff' : (stroke.color || '#2a2118');
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0] * w, pts[0][1] * h);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0] * w, pts[i][1] * h);
+    if (pts.length === 1) ctx.lineTo(pts[0][0] * w + 0.1, pts[0][1] * h + 0.1);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function renderCanvas() {
+    if (!ensureCanvasSize()) return;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+    (state.strokes || []).forEach(drawStroke);
+    if (state.currentStroke) drawStroke(state.currentStroke);
+  }
+  function pointOf(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    return [Math.round(x * 10000) / 10000, Math.round(y * 10000) / 10000];
+  }
+  function canDraw() {
+    return !!(state.room && state.room.status === 'draw' && state.room.drawer_id === state.playerId && state.joined);
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (!canDraw()) return;
+    e.preventDefault(); canvas.setPointerCapture(e.pointerId);
+    state.drawing = true;
+    state.currentStroke = { tool: state.tool, color: state.color, width: state.size, points: [pointOf(e)] };
+    renderCanvas();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!state.drawing || !state.currentStroke) return;
+    e.preventDefault();
+    state.currentStroke.points.push(pointOf(e));
+    renderCanvas();
+  });
+  function finishStroke() {
+    if (!state.drawing || !state.currentStroke) return;
+    state.drawing = false;
+    const stroke = state.currentStroke; state.currentStroke = null;
+    state.strokes.push(stroke);
+    renderCanvas();
+    addStroke(stroke);
+  }
+  canvas.addEventListener('pointerup', finishStroke);
+  canvas.addEventListener('pointercancel', finishStroke);
+
+  // ===== 事件绑定 =====
+  $('btnCreate').addEventListener('click', createRoom);
+  $('nameInput').addEventListener('input', e => saveName(e.target.value.trim()));
+  $('codeInput').addEventListener('input', e => {
+    state.codeInputTouched = true;
+    const clean = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (e.target.value !== clean) e.target.value = clean;
+  });
+  $('btnJoin').addEventListener('click', () => joinRoom($('codeInput').value, $('nameInput').value.trim()));
+  $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom($('codeInput').value, $('nameInput').value.trim()); });
+  $('btnStart').addEventListener('click', startGame);
+  $('btnEndRound').addEventListener('click', endRound);
+  $('btnNextRound').addEventListener('click', nextRound);
+  $('btnLeave').addEventListener('click', leaveRoom);
+
+  $('wordGrid').addEventListener('click', e => {
+    const btn = e.target.closest('[data-word]');
+    if (btn) pickWord(btn.dataset.word);
+  });
+  $('btnGuess').addEventListener('click', () => {
+    const v = $('guessInput').value.trim();
+    if (v) sendGuess(v);
+  });
+  $('guessInput').addEventListener('keydown', e => { if (e.key === 'Enter') { const v = e.target.value.trim(); if (v) sendGuess(v); } });
+  $('feed').addEventListener('click', e => {
+    const btn = e.target.closest('[data-judge]');
+    if (btn) judgeGuess(Number(btn.dataset.id), btn.dataset.judge);
+  });
+
+  $('swatches').addEventListener('click', e => {
+    const b = e.target.closest('[data-color]'); if (!b) return;
+    state.color = b.dataset.color; state.tool = 'pen';
+    $('btnEraser').classList.remove('mint');
+    setupToolbar();
+  });
+  $('sizes').addEventListener('click', e => {
+    const b = e.target.closest('[data-size]'); if (!b) return;
+    state.size = Number(b.dataset.size); setupToolbar();
+  });
+  $('btnEraser').addEventListener('click', () => {
+    state.tool = state.tool === 'eraser' ? 'pen' : 'eraser';
+    $('btnEraser').classList.toggle('mint', state.tool === 'eraser');
+  });
+  $('btnUndo').addEventListener('click', undoStroke);
+  $('btnClear').addEventListener('click', clearStrokes);
+
+  const share = () => copyText(roomUrl(), '邀请链接已复制，发给队友就能进房间！');
+  $('btnCopyLink').addEventListener('click', share);
+  $('btnCopyLink2').addEventListener('click', share);
+  $('btnCopyCode').addEventListener('click', () => copyText(state.roomCode, '房间号已复制'));
+
+  // 集成弹窗
+  function fillSnippets() {
+    const link = pageUrl({ room: state.roomCode || 'ABC123' });
+    const base = baseUrl();
+    $('snippetLink').textContent = `<a href="${link}" target="_blank" rel="noopener">🎨 来摊位玩「热梗你画我猜」</a>`;
+    $('snippetIframe').textContent = `<iframe src="${pageUrl({ embed: '1' })}" width="100%" height="760" style="border:0;border-radius:20px" allow="clipboard-write" title="热梗你画我猜"></iframe>`;
+    $('snippetPost').textContent = `// 在小摊子页面中监听游戏事件\nwindow.addEventListener('message', (e) => {\n  if (e.data?.source !== 'meme-draw-guess') return;\n  if (e.data.type === 'dg:joined') console.log('玩家进入房间', e.data.roomCode);\n  if (e.data.type === 'dg:round_end') console.log('本局结束', e.data.answer, e.data.scores);\n});\n\n// 可选：向游戏 iframe 发送指令\niframe.contentWindow.postMessage({ type: 'dg:join', room: 'ABC123', name: '小摊主' }, '*');`;
+    $('currentUrl').textContent = pageUrl({ room: state.roomCode });
+  }
+  $('btnIntegrate').addEventListener('click', () => { fillSnippets(); $('integrateModal').classList.remove('hidden'); });
+  $('btnCloseModal').addEventListener('click', () => $('integrateModal').classList.add('hidden'));
+  $('integrateModal').addEventListener('click', e => { if (e.target === $('integrateModal')) $('integrateModal').classList.add('hidden'); });
+  $('btnCopyModalUrl').addEventListener('click', () => copyText($('currentUrl').textContent, '游戏链接已复制'));
+  $('integrateModal').addEventListener('click', e => {
+    const b = e.target.closest('[data-copy]');
+    if (b) copyText($(b.dataset.copy).textContent, '代码已复制');
+  });
+
+  // 来自小摊子父页面的消息
+  window.addEventListener('message', e => {
+    const d = e.data || {};
+    if (!d || typeof d.type !== 'string' || !d.type.startsWith('dg:')) return;
+    if (d.type === 'dg:join') {
+      const name = d.name || state.playerName || '摊客';
+      if (d.room) joinRoom(d.room, name);
+      else { $('nameInput').value = name; $('nameInput').focus(); }
+    }
+    if (d.type === 'dg:create') { $('nameInput').value = d.name || ''; createRoom(); }
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && state.roomCode) poll(true); });
+
+  // ===== 启动 =====
+  function boot() {
+    setupToolbar();
+    if (!initCloud()) return;
+    render();
+    resizeCanvas();
+    postToParent('dg:ready', { roomCode: state.roomCode || null, embed: isEmbed });
+    const presetName = (qs.get('name') || '').trim();
+    if (presetName) saveName(presetName);
+    if (state.roomCode && presetName) joinRoom(state.roomCode, presetName);
+    else if (state.roomCode) poll(true);
+    setInterval(() => poll(false), 1100);
+    setInterval(updateTimer, 250);
+    setInterval(() => {
+      if (state.roomCode && state.joined) rpc('dg_heartbeat', { p_player_id: state.playerId, p_room_code: state.roomCode }).catch(() => {});
+    }, 15000);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

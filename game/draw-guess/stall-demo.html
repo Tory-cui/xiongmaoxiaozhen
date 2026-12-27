@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>小摊子 · 你画我猜摊位（对接示例）</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    color: #2a2118; background: linear-gradient(180deg, #ffefd4 0%, #fff8ec 55%, #e5f8f0 100%);
+    min-height: 100vh; padding: 24px 16px 60px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .market { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .market h1 { margin: 0; font-size: 26px; }
+  .market p { margin: 4px 0 0; color: #8a7a68; font-size: 13px; }
+  .tag { background: #fff; border: 2px solid #f0e2cb; border-radius: 999px; padding: 7px 14px; font-weight: 800; font-size: 12px; }
+  .stalls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+  @media (max-width: 720px) { .stalls { grid-template-columns: 1fr; } }
+  .stall {
+    background: #fffdf8; border: 2px solid #f0e2cb; border-radius: 18px; padding: 16px;
+    box-shadow: 0 10px 24px rgba(92,58,20,.08); position: relative;
+  }
+  .stall.active { border-color: #ff6b4a; box-shadow: 0 10px 28px rgba(255,107,74,.18); }
+  .awning {
+    height: 22px; border-radius: 10px 10px 0 0; margin: -16px -16px 12px;
+    background: repeating-linear-gradient(90deg, #ff6b4a 0 28px, #fff 28px 56px);
+  }
+  .stall.a2 .awning { background: repeating-linear-gradient(90deg, #23c4a3 0 28px, #fff 28px 56px); }
+  .stall.a3 .awning { background: repeating-linear-gradient(90deg, #ffc845 0 28px, #fff 28px 56px); }
+  .stall h3 { margin: 0 0 6px; font-size: 16px; }
+  .stall p { margin: 0 0 12px; color: #8a7a68; font-size: 12px; line-height: 1.6; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; border: none; border-radius: 12px;
+    padding: 9px 14px; font-weight: 900; font-size: 13px; cursor: pointer;
+    background: #ff6b4a; color: #fff; box-shadow: 0 4px 0 #e55131;
+  }
+  .btn.mint { background: #23c4a3; box-shadow: 0 4px 0 #159a7e; }
+  .btn.sun { background: #ffc845; color: #2a2118; box-shadow: 0 4px 0 #e2a623; }
+  .board {
+    background: #fffdf8; border: 2px solid #f0e2cb; border-radius: 20px; padding: 14px;
+    box-shadow: 0 14px 32px rgba(92,58,20,.10);
+  }
+  .board-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; margin-bottom: 10px; }
+  .board-head h2 { margin: 0; font-size: 17px; }
+  .muted { color: #8a7a68; font-size: 12px; }
+  iframe { width: 100%; height: 780px; border: 0; border-radius: 14px; background: #fff7ea; display: block; }
+  .log { margin-top: 10px; background: #2a2118; color: #ffe9c9; border-radius: 12px; padding: 10px 12px; font-size: 12px; font-family: ui-monospace, Consolas, monospace; min-height: 42px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="market">
+    <div>
+      <h1>🏪 小摊子 · 联机游乐市集</h1>
+      <p>这是队友「小摊子」的对接示例：把「热梗你画我猜」作为一个摊位嵌进来即可</p>
+    </div>
+    <div class="tag">当前示例：iframe 内嵌 + postMessage 联动</div>
+  </div>
+
+  <div class="stalls">
+    <div class="stall a1">
+      <div class="awning"></div>
+      <h3>🎨 热梗你画我猜</h3>
+      <p>2–4 人一间房，画手从热梗里挑词，3 分钟内开画，队友猜词，画手判对/错。</p>
+      <button class="btn" id="openGame">进入摊位 ↓</button>
+    </div>
+    <div class="stall a2">
+      <div class="awning"></div>
+      <h3>🧋 奶茶铺</h3>
+      <p>示例相邻摊位（占位），用来展示小摊子市集的整体布局。</p>
+      <span class="muted">营业中 · 待接入</span>
+    </div>
+    <div class="stall a3">
+      <div class="awning"></div>
+      <h3>📸 拍立得小铺</h3>
+      <p>示例相邻摊位（占位），可继续挂接其他 WorkBuddy 小游戏。</p>
+      <span class="muted">营业中 · 待接入</span>
+    </div>
+  </div>
+
+  <div class="board">
+    <div class="board-head">
+      <h2>🎪 你画我猜摊位</h2>
+      <span class="muted">游戏区 ↓ · 事件会同步显示在下方日志</span>
+    </div>
+    <iframe id="gameFrame" src="./index.html?embed=1" title="热梗你画我猜" allow="clipboard-write"></iframe>
+    <div class="log" id="log">等待游戏就绪…</div>
+  </div>
+</div>
+
+<script>
+  const log = document.getElementById('log');
+  const frame = document.getElementById('gameFrame');
+  const shareCode = new URLSearchParams(location.search).get('sharecode');
+  if (shareCode) frame.src = './index.html?embed=1&sharecode=' + encodeURIComponent(shareCode);
+  document.getElementById('openGame').addEventListener('click', () => {
+    frame.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  window.addEventListener('message', e => {
+    const d = e.data || {};
+    if (d.source !== 'meme-draw-guess') return;
+    const label = {
+      'dg:ready': '游戏已就绪',
+      'dg:joined': '玩家进入房间 ' + d.roomCode,
+      'dg:state': '房间状态更新：' + d.status + '（第 ' + d.roundNo + ' 局）',
+      'dg:round_end': '本局结束，答案：' + d.answer
+    }[d.type] || d.type;
+    log.textContent = '[' + new Date().toLocaleTimeString() + '] ' + label;
+  });
+</script>
+</body>
+</html>
