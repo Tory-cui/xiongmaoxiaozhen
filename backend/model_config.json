@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.1",
+  "description": "器物配置表：新增器物只需在此追加一条记录并放入对应资产文件，无需修改业务代码。tripo_prompt 记录后台建模提示词，供 AIPing 后续文化讲解复用。// TODO: 接力扩展点 - 后续增加更多器物",
+  "palette": [
+    {
+      "id": "zhusha",
+      "name": "朱砂",
+      "hex": "#C9372C"
+    },
+    {
+      "id": "yanzhi",
+      "name": "胭脂",
+      "hex": "#9D2933"
+    },
+    {
+      "id": "tenghuang",
+      "name": "藤黄",
+      "hex": "#E4C05C"
+    },
+    {
+      "id": "zheshi",
+      "name": "赭石",
+      "hex": "#8E4B32"
+    },
+    {
+      "id": "shiqing",
+      "name": "石青",
+      "hex": "#2E5C8A"
+    },
+    {
+      "id": "shilv",
+      "name": "石绿",
+      "hex": "#3E8E7E"
+    },
+    {
+      "id": "yuebai",
+      "name": "月白",
+      "hex": "#D6ECF0"
+    },
+    {
+      "id": "dailan",
+      "name": "黛蓝",
+      "hex": "#2B3A4A"
+    },
+    {
+      "id": "xuanmo",
+      "name": "玄墨",
+      "hex": "#1C1C1E"
+    }
+  ],
+  "models": [
+    {
+      "id": "chuanyu_bracelet",
+      "name": "川渝熊猫手环",
+      "description": "外圈熊猫吉祥物与火焰元素，内外圈川渝传统纹路，炫酷时尚；厚度 1 厘米，内圈直径 18 厘米。",
+      "tripo_prompt": "川渝熊猫手环：外圈带有浓郁的川渝风格传统悬浮纹路，内圈带有密集川渝特色纹路，外圈有熊猫为主体吉祥物，搭载火焰元素，结合川渝传统和现代元素，炫酷时尚。尺寸要求：手环厚度1厘米，内圈直径18厘米。",
+      "parts": [
+        { "id": "body", "name": "主体环身", "slot": 0 },
+        { "id": "panda_flame", "name": "熊猫与火焰", "slot": 1 },
+        { "id": "outer_pattern", "name": "外圈悬浮纹", "slot": 2 },
+        { "id": "relief", "name": "高浮雕点缀", "slot": 3 }
+      ],
+      "assets": {
+        "preview": "assets/models/chuanyu_bracelet/preview.glb",
+        "export": "assets/models/chuanyu_bracelet/export.stl",
+        "gcode": "assets/models/chuanyu_bracelet/pre_sliced.gcode"
+      },
+      "print_info": {
+        "material": "PLA",
+        "layer_height_mm": 0.2,
+        "estimated_minutes": 48
+      },
+      "camera": {
+        "position": [0.0, 0.35, 2.9],
+        "target": [0.0, 0.05, 0.0]
+      }
+    },
+    {
+      "id": "jingchu_pendant",
+      "name": "荆楚神龙项链",
+      "description": "大型水滴状吊坠：水系神龙环绕外圈、内圈波浪花纹、核心越王勾践剑；仅吊坠部分，体积约 20 立方厘米，优雅厚重。",
+      "tripo_prompt": "荆楚神龙项链：以水系元素为主，外圈是荆楚传统风格的水系神龙图样，内圈带有传统波浪花纹，核心加一把越王勾践剑，只做项链吊坠部分，优雅厚重。造型与尺寸要求：吊坠整体做成大型水滴状，大概体积为20立方厘米，仅制作吊坠不含链条。",
+      "parts": [
+        { "id": "body", "name": "水滴内盘与剑身", "slot": 0 },
+        { "id": "outer_frame", "name": "外圈边框与挂环", "slot": 1 },
+        { "id": "wave_guard", "name": "波浪纹与剑格", "slot": 2 },
+        { "id": "dragon", "name": "水系神龙浮雕", "slot": 3 }
+      ],
+      "assets": {
+        "preview": "assets/models/jingchu_pendant/preview.glb",
+        "export": "assets/models/jingchu_pendant/export.stl",
+        "gcode": "assets/models/jingchu_pendant/pre_sliced.gcode"
+      },
+      "print_info": {
+        "material": "PLA",
+        "layer_height_mm": 0.2,
+        "estimated_minutes": 55
+      },
+      "camera": {
+        "position": [0.0, 0.25, 2.9],
+        "target": [0.0, 0.05, 0.0]
+      }
+    }
+  ]
+}

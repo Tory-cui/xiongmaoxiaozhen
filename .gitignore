@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# 环境变量与密钥（禁止提交）
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# 运行时数据库与日志
+backend/data/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 交付压缩包与巡检临时产物（不入库）
+*.zip
+*.7z
+shots*/
+edge-profile-*/
+download_test/

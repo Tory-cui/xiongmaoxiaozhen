@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>山海器物 · 择器敷彩</title>
+  <link rel="stylesheet" href="./style.css" />
+  <!-- Three.js 本地依赖，不依赖外网 CDN；离线可运行 -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./three/three.module.js",
+        "three/addons/": "./three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 山地国风底纹：远山、竹、树干、火焰、熊猫与老虎剪影，纯装饰不拦截交互 -->
+  <svg class="scene-ink" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <!-- 远山层叠 -->
+      <path d="M0 760 Q160 645 320 720 T640 690 T980 730 T1260 660 L1440 720 L1440 900 L0 900 Z" fill="#8a7a62" opacity="0.10" stroke="none"/>
+      <path d="M0 810 Q220 700 430 775 T820 745 T1180 785 T1440 735 L1440 900 L0 900 Z" fill="#6b5b47" opacity="0.12" stroke="none"/>
+      <path d="M0 855 Q180 790 380 835 T760 815 T1160 850 T1440 810" stroke="#6b5b47" stroke-width="1.5" opacity="0.22"/>
+      <!-- 左侧竹枝 -->
+      <g stroke="#4a6149" opacity="0.34">
+        <path d="M70 900 C78 720 66 520 86 300" stroke-width="7"/>
+        <path d="M70 760 L84 762 M72 620 L84 622 M76 480 L88 482 M80 350 L92 352" stroke-width="2"/>
+        <path d="M82 640 C130 610 155 570 170 530 M84 500 C125 470 150 435 160 395 M86 360 C120 330 140 300 150 265" stroke-width="2.5"/>
+        <path d="M170 530 C150 505 125 505 110 520 C130 530 152 535 170 530 Z M160 395 C140 370 115 372 100 385 C120 398 142 400 160 395 Z M150 265 C130 240 108 242 92 255 C110 268 132 270 150 265 Z" fill="#4a6149" stroke="none"/>
+        <path d="M168 530 C190 505 215 505 230 520 C210 532 188 535 168 530 Z M158 395 C180 370 205 372 220 385 C200 398 178 400 158 395 Z" fill="#4a6149" stroke="none"/>
+        <path d="M118 900 C124 770 118 650 132 540" stroke-width="4" opacity="0.7"/>
+      </g>
+      <!-- 右侧古树树干与枝桠 -->
+      <g stroke="#5b402c" opacity="0.32">
+        <path d="M1370 900 C1352 760 1378 610 1348 470 C1330 390 1342 300 1310 220" stroke-width="26"/>
+        <path d="M1360 700 C1310 660 1270 640 1215 630 M1352 560 C1305 520 1265 505 1220 495 M1340 410 C1295 375 1260 360 1218 350" stroke-width="8"/>
+        <path d="M1358 780 C1370 745 1362 710 1355 680 M1368 620 C1380 585 1370 550 1358 520 M1345 470 C1355 435 1345 405 1338 375" stroke-width="2" opacity="0.8"/>
+      </g>
+      <!-- 火焰纹（左下） -->
+      <g fill="#b13a2a" opacity="0.26" stroke="none">
+        <path d="M210 900 C190 850 225 820 215 780 C245 810 250 845 238 875 C262 850 270 815 260 785 C292 825 285 875 260 900 Z"/>
+        <path d="M275 900 C265 865 288 840 282 810 C305 835 310 870 298 900 Z"/>
+      </g>
+      <!-- 熊猫剪影（竹下） -->
+      <g fill="#3b3732" opacity="0.16" stroke="none">
+        <circle cx="155" cy="800" r="26"/><circle cx="136" cy="778" r="11"/><circle cx="174" cy="778" r="11"/>
+        <ellipse cx="146" cy="798" rx="7" ry="10"/><ellipse cx="164" cy="798" rx="7" ry="10"/>
+        <ellipse cx="155" cy="845" rx="36" ry="42"/>
+      </g>
+      <!-- 老虎剪影与斑纹（树下） -->
+      <g fill="#5b402c" opacity="0.16" stroke="none">
+        <ellipse cx="1250" cy="828" rx="70" ry="38"/>
+        <circle cx="1195" cy="805" r="27"/>
+        <path d="M1180 790 L1186 805 L1178 812 M1200 782 L1205 798 L1198 808 M1212 790 L1208 805 L1216 812" stroke="#3b2d20" stroke-width="4" opacity="0.7"/>
+        <path d="M1235 800 L1248 815 L1240 830 M1262 798 L1276 814 L1268 832 M1286 804 L1298 820 L1290 834" stroke="#3b2d20" stroke-width="4" opacity="0.7"/>
+      </g>
+    </g>
+  </svg>
+
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="seal" aria-hidden="true">器</span>
+        <div>
+          <h1>山海器物 · 择器敷彩</h1>
+          <p class="brand-sub">传统山地文化器物定制 · 先择其形，再施其彩</p>
+        </div>
+      </div>
+      <div class="steps" aria-label="定制步骤">
+        <span id="step-1" class="step active"><i>壹</i> 择器</span>
+        <span class="step-line" aria-hidden="true"></span>
+        <span id="step-2" class="step"><i>贰</i> 敷彩</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- 第一步：择器（一次只展示选择，不渲染 3D 画布） -->
+      <section id="stage-select" class="stage" aria-label="选择器物">
+        <div class="stage-heading">
+          <h2>择一器物</h2>
+          <p class="muted">川渝与荆楚，各承一方山地风骨；选定后进入敷彩</p>
+        </div>
+        <div id="model-cards" class="model-grid"></div>
+      </section>
+
+      <!-- 第二步：敷彩（一次只显示一件 3D 模型） -->
+      <section id="stage-customize" class="stage hidden" aria-label="分部位配色">
+        <div class="stage-heading row">
+          <div>
+            <h2 id="customize-title">敷彩定色</h2>
+            <p class="muted">点选部位后择传统色，不同部位可各异其彩；配色仅影响预览</p>
+          </div>
+          <button id="btn-back" class="btn-ghost" type="button">← 重择器物</button>
+        </div>
+
+        <div class="customize-layout">
+          <div class="viewport-frame">
+            <div class="frame-corner tl" aria-hidden="true"></div>
+            <div class="frame-corner tr" aria-hidden="true"></div>
+            <div class="frame-corner bl" aria-hidden="true"></div>
+            <div class="frame-corner br" aria-hidden="true"></div>
+            <div id="viewport" class="viewport">
+              <div class="viewport-hint">器物绘制中...</div>
+            </div>
+            <div class="viewport-caption">
+              <span id="viewport-name" class="caption-name"></span>
+              <span class="caption-tip">拖拽旋转 · 滚轮缩放</span>
+            </div>
+          </div>
+
+          <aside class="control-panel">
+            <div class="panel-section">
+              <div class="section-title"><span class="section-num">一</span> 择部位</div>
+              <div id="part-tabs" class="part-tabs"></div>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-title"><span class="section-num">二</span> 敷传统色</div>
+              <div id="palette" class="palette"></div>
+              <div class="panel-actions">
+                <button id="btn-auto-match" class="btn-secondary" type="button">一键搭配</button>
+                <button id="btn-reset-white" class="btn-link" type="button">恢复白色</button>
+                <button id="btn-clay" class="btn-link" type="button">灰模</button>
+              </div>
+            </div>
+
+            <div class="panel-section export-section">
+              <button id="btn-export" class="btn btn-primary" type="button">一键导出 STL</button>
+              <p class="muted small">导出标准白模，供文件夹 / U 盘保存与 3D 打印</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>古朴大气 · 典雅天成</span>
+      <span class="muted small">配色仅作用于预览，不改写导出模型与打印文件</span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <!-- TODO: 接力扩展点 - 后续接入隐私同意弹窗（后台管理面板 / 隐私同意模块迭代） -->
+  <!-- TODO: 接力扩展点 - 后续对接主项目通关入口 / 游戏主流程（当前阶段不开发游戏逻辑） -->
+  <!-- TODO: 接力扩展点 - 后续加入 Agent 文化介绍与地区偏好数据收集（事件已结构化入库） -->
+  <script type="module" src="./script.js"></script>
+</body>
+</html>
